@@ -1,122 +1,76 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useState } from 'react'
+import { TorneoProvider, useTorneo } from './lib/datos'
+import { BarraEstado, Cargando } from './componentes/ui'
+import { Campos, Cuadros, Directo, Grupos, Horarios, MiEquipo } from './paginas/Publico'
+import { Delegado } from './paginas/Delegado'
+import { Admin } from './paginas/Admin'
+import { Tv } from './paginas/Tv'
 
-function App() {
-  const [count, setCount] = useState(0)
+const SECCIONES = [
+  { ruta: '', texto: 'En directo', C: Directo },
+  { ruta: 'mi-equipo', texto: 'Mi equipo', C: MiEquipo },
+  { ruta: 'horarios', texto: 'Horarios', C: Horarios },
+  { ruta: 'clasificaciones', texto: 'Clasificaciones', C: Grupos },
+  { ruta: 'cuadros', texto: 'Cuadros', C: Cuadros },
+  { ruta: 'campos', texto: 'Campos', C: Campos },
+]
+
+function useRuta() {
+  const leer = () => window.location.hash.replace(/^#\/?/, '')
+  const [ruta, setRuta] = useState(leer)
+  useEffect(() => {
+    const f = () => { setRuta(leer()); window.scrollTo(0, 0) }
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
+  }, [])
+  return ruta
+}
+
+function Contenido() {
+  const ruta = useRuta()
+  const { categorias, error } = useTorneo()
+  const base = import.meta.env.BASE_URL
+
+  if (ruta === 'tv') return categorias.length ? <Tv /> : <Cargando />
+  const privada = ruta === 'delegado' || ruta === 'admin'
+  const sec = SECCIONES.find((s) => s.ruta === ruta) ?? SECCIONES[0]
 
   return (
     <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
+      <header className="cabecera">
+        <div className="cabecera-in">
+          <a className="marca" href="#/">
+            <img src={`${base}escudo-rz.png`} alt="Real Zaragoza" width={28} height={48} />
+            <span><small>XVII Torneo</small>San Jorge</span>
+          </a>
+          {!privada && (
+            <nav aria-label="Secciones">
+              {SECCIONES.map((s) => (
+                <a key={s.ruta} href={`#/${s.ruta}`} aria-current={s === sec ? 'page' : undefined}>{s.texto}</a>
+              ))}
+            </nav>
+          )}
         </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
-
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
+      </header>
+      <main className="principal">
+        {!privada && <BarraEstado />}
+        {error && <p className="error">{error}</p>}
+        {!categorias.length ? <Cargando /> : ruta === 'delegado' ? <Delegado /> : ruta === 'admin' ? <Admin /> : (
+<sec.C />
+        )}
+      </main>
+      <footer className="pie-web">
+        <span>XVII Torneo San Jorge · 23 de abril de 2027 · Ciudad Deportiva Real Zaragoza</span>
+        <span>Desarrollado por Patito Feo Estudio</span>
+      </footer>
     </>
   )
 }
 
-export default App
+export default function App() {
+  return (
+    <TorneoProvider>
+      <Contenido />
+    </TorneoProvider>
+  )
+}

@@ -1,0 +1,15 @@
+{
+  "name": "XVII Torneo San Jorge · Real Zaragoza",
+  "short_name": "San Jorge 27",
+  "description": "Resultados en directo, horarios, clasificaciones y vestuarios del Torneo San Jorge.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FDF3E9",
+  "theme_color": "#0B1F5C",
+  "lang": "es",
+  "icons": [
+    { "src": "icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icono-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
