@@ -197,7 +197,6 @@ export function MiEquipo() {
     if (!mio) return null
     const suyos = partidos.filter((p) => p.local_id === mio.id || p.visitante_id === mio.id)
     const proximo = suyos.find((p) => p.estado === 'programado' || enMarcha(p))
-    const jugados = suyos.filter((p) => p.estado === 'finalizado')
     const cat = categorias.find((c) => c.id === mio.categoria_id)!
     const delGrupo = equipos.filter((e) => e.grupo === mio.grupo)
     const filas = clasificar(delGrupo, partidos.filter((p) => p.grupo === mio.grupo))
@@ -207,7 +206,7 @@ export function MiEquipo() {
     const cruce = !proximo && est === 'clasificado'
       ? partidos.find((p) => p.local_fuente === `G:${mio.grupo}:${pos}` || p.visitante_fuente === `G:${mio.grupo}:${pos}`)
       : undefined
-    return { proximo, jugados, cat, delGrupo, est, cruce }
+    return { proximo, suyos, cat, delGrupo, est, cruce }
   }, [mio, partidos, categorias, equipos])
 
   if (!mio || !datos) {
@@ -229,7 +228,7 @@ export function MiEquipo() {
     )
   }
 
-  const { proximo, jugados, cat, delGrupo, est, cruce } = datos
+  const { proximo, suyos, cat, delGrupo, est, cruce } = datos
   const campo = proximo && campos.find((c) => c.id === proximo.campo_id)
   const url = campo && mapa(campo.lat, campo.lng)
   const vest = proximo && (proximo.local_id === mio.id ? proximo.vestuario_local : proximo.vestuario_visitante)
@@ -255,7 +254,7 @@ export function MiEquipo() {
             <div><span>Vestuario</span><b>{vest}</b></div>
           </div>
           {enMarcha(proximo) && <TarjetaPartido p={proximo} destacar={mio.id} />}
-          {url ? <a className="boton" href={url} target="_blank" rel="noreferrer">Cómo llegar al campo</a> : <p className="nota">Preséntate en el campo 5 minutos antes de la hora.</p>}
+          {url ? <a className="boton" href={url} target="_blank" rel="noreferrer">Cómo llegar al campo</a> : !enMarcha(proximo) && <p className="nota">Preséntate en el campo 5 minutos antes de la hora.</p>}
         </section>
       ) : cruce ? (
         <section className="tarjeta proximo">
@@ -268,19 +267,30 @@ export function MiEquipo() {
           <p className="nota">El rival aparecerá en cuanto la organización confirme los grupos.</p>
         </section>
       ) : <section className="tarjeta"><p>No tienes más partidos programados. ¡Gracias por participar!</p></section>}
+      <section className="tarjeta">
+        <h3>Tus partidos</h3>
+        <ul className="lista-partidos mis-partidos">
+          {suyos.map((p) => {
+            const local = p.local_id === mio.id
+            const rivalP = local ? nombre(p.visitante_id, p.visitante_fuente) : nombre(p.local_id, p.local_fuente)
+            const jugado = p.estado === 'finalizado' || enMarcha(p)
+            const gf = local ? p.goles_local : p.goles_visitante
+            const gc = local ? p.goles_visitante : p.goles_local
+            return (
+              <li key={p.id} className={enMarcha(p) ? 'vivo' : ''}>
+                <span className="campo-num">{horaPrevista(p)}</span>
+                <span className="vs">vs {rivalP}{p.fase !== 'Grupos' && <small className="cat"> · {etiquetaFase(p)}</small>}</span>
+                {jugado
+                  ? <b className={`marcador-mio ${p.estado === 'finalizado' ? (gf > gc ? 'gana' : gf < gc ? 'pierde' : '') : ''}`}>{gf} – {gc}</b>
+                  : <span className="vest">Campo {p.campo_id} · Vest. {local ? p.vestuario_local : p.vestuario_visitante}</span>}
+                {enMarcha(p) && <span className="chip chip-vivo"><span className="punto" aria-hidden="true" />{p.estado === 'descanso' ? 'Descanso' : 'En juego'}</span>}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
       <TablaGrupo titulo={`Grupo ${mio.grupo.replace(cat.id, '')}`} equipos={delGrupo}
         partidos={partidos.filter((p) => p.grupo === mio.grupo)} plazas={cat.plazas} destacar={mio.id} />
-      {jugados.length > 0 && (
-        <section className="tarjeta">
-          <h3>Resultados</h3>
-          <ul className="lista-partidos">
-            {jugados.map((p) => (
-              <li key={p.id}><span className="campo-num">{horaPrevista(p)}</span>
-                <span className="vs">{nombre(p.local_id)} <b>{p.goles_local} – {p.goles_visitante}</b> {nombre(p.visitante_id)}</span></li>
-            ))}
-          </ul>
-        </section>
-      )}
       <Cuadro cat={cat} />
     </>
   )

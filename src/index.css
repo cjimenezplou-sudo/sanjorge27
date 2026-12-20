@@ -125,6 +125,10 @@ select, input { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 1
 .vs { flex: 1 1 150px; font-weight: 600; }
 .vest { font-size: 13px; color: var(--texto-2); }
 .vacio { color: var(--texto-2); }
+.mis-partidos li { background: var(--crema); }
+.marcador-mio { font-family: var(--serif); font-size: 22px; color: var(--azul); }
+.marcador-mio.gana { color: var(--ok); }
+.marcador-mio.pierde { color: var(--naranja-osc); }
 
 /* Cuadro */
 .cuadro { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start; }
