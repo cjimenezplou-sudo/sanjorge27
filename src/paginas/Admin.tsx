@@ -9,7 +9,7 @@ import { EstadoChip, etiquetaFase, Selector, TarjetaPartido } from '../component
 import { partidoActual } from './Publico'
 import { PanelCampo } from './Delegado'
 
-type Vista = 'campos' | 'grupos' | 'partidos' | 'avisos' | 'cambios'
+type Vista = 'campos' | 'grupos' | 'partidos' | 'avisos' | 'cambios' | 'pruebas'
 
 export function Admin() {
   return <Acceso rol="superadmin">{(perfil, salir) => <PanelAdmin perfil={perfil} salir={salir} />}</Acceso>
@@ -27,7 +27,7 @@ function PanelAdmin({ perfil, salir }: { perfil: Perfil; salir: () => void }) {
       </header>
       <Selector etiqueta="Sección" valor={vista} onCambio={setVista} opciones={[
         { valor: 'campos', texto: 'Campos' }, { valor: 'grupos', texto: 'Clasificados' },
-        { valor: 'partidos', texto: 'Partidos' }, { valor: 'avisos', texto: 'Avisos' }, { valor: 'cambios', texto: 'Registro' },
+        { valor: 'partidos', texto: 'Partidos' }, { valor: 'avisos', texto: 'Avisos' }, { valor: 'cambios', texto: 'Registro' }, { valor: 'pruebas', texto: 'Pruebas' },
       ]} />
       {msg && <p className="aviso" role="status">{msg}</p>}
       {vista === 'campos' && <VistaCampos avisar={avisar} perfil={perfil} />}
@@ -35,6 +35,7 @@ function PanelAdmin({ perfil, salir }: { perfil: Perfil; salir: () => void }) {
       {vista === 'partidos' && <VistaPartidos avisar={avisar} />}
       {vista === 'avisos' && <VistaAvisos avisar={avisar} />}
       {vista === 'cambios' && <VistaCambios />}
+      {vista === 'pruebas' && <VistaPruebas avisar={avisar} />}
     </div>
   )
 }
@@ -256,5 +257,28 @@ function VistaCambios() {
       ))}
       {!filas.length && <li>Aún no hay cambios.</li>}
     </ul>
+  )
+}
+
+function VistaPruebas({ avisar }: { avisar: (m: string) => void }) {
+  const { recargar } = useTorneo()
+  const [texto, setTexto] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const reiniciar = async (e: FormEvent) => {
+    e.preventDefault()
+    setEnviando(true)
+    const { data, error } = await supabase.rpc('reiniciar_torneo')
+    setEnviando(false)
+    if (error) avisar(`Error: ${error.message}`)
+    else { setTexto(''); await recargar(); avisar(`Torneo reiniciado: ${data} partidos a cero.`) }
+  }
+  return (
+    <form className="tarjeta" onSubmit={reiniciar}>
+      <h3>Reiniciar el torneo</h3>
+      <p>Para usar después de cada prueba. Pone todos los marcadores a 0 y los partidos en «Próximo», vacía los cruces de cuartos, semis y finales, quita retrasos, desempates y avisos, y borra el registro de cambios.</p>
+      <p className="error">No se puede deshacer. No lo uses el día del torneo.</p>
+      <label>Escribe REINICIAR para confirmar<input value={texto} onChange={(e) => setTexto(e.target.value)} autoComplete="off" /></label>
+      <button className="boton naranja" disabled={texto !== 'REINICIAR' || enviando}>{enviando ? 'Reiniciando…' : 'Reiniciar torneo'}</button>
+    </form>
   )
 }

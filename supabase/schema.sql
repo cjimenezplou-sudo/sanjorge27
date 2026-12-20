@@ -238,6 +238,27 @@ begin
   return n;
 end $$;
 
+-- Deja el torneo como al principio (para las pruebas): resultados, cruces, desempates, avisos y registro.
+create or replace function reiniciar_torneo() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not es_superadmin() then raise exception 'No autorizado'; end if;
+  perform set_config('sj.interno', '1', true);
+  update partidos set goles_local = 0, goles_visitante = 0, penaltis_local = null, penaltis_visitante = null,
+    estado = 'programado', incomparecencia = null, retraso_min = 0, iniciado_en = null, finalizado_en = null,
+    local_id = case when fase = 'Grupos' then local_id end,
+    visitante_id = case when fase = 'Grupos' then visitante_id end;
+  get diagnostics n = row_count;
+  perform set_config('sj.interno', '', true);
+  update equipos set desempate = null;
+  update avisos set activo = false;
+  delete from auditoria;
+  return n;
+end $$;
+revoke execute on function reiniciar_torneo() from anon;
+grant execute on function reiniciar_torneo() to authenticated;
+
 -- ---------------------------------------------------------------- acceso desde la API
 -- Las tablas se exponen a la API; quién puede leer o escribir lo deciden las políticas RLS.
 grant usage on schema public to anon, authenticated;
