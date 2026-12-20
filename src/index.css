@@ -200,3 +200,14 @@ select, input { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 1
   .goles-grande { font-size: 64px; }
   .tv-rejilla { grid-template-columns: 1fr; }
 }
+
+/* Plano e información */
+.plano { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.plano svg { width: 100%; height: auto; display: block; border-radius: 12px; }
+.plano.compacto svg { max-height: 300px; }
+.tarjeta.sel { box-shadow: 0 0 0 3px var(--naranja); }
+.servicios { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.servicios dt { font-weight: 800; }
+.servicios dd { margin: 2px 0 0; color: var(--texto-2); font-size: 15px; }
+.aviso-suave { margin: 0; background: #FFF3D6; border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+.bloque-norma ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }

@@ -5,6 +5,7 @@ import { Campos, Cuadros, Directo, Grupos, Horarios, MiEquipo } from './paginas/
 import { Delegado } from './paginas/Delegado'
 import { Admin } from './paginas/Admin'
 import { Tv } from './paginas/Tv'
+import { Info } from './paginas/Info'
 
 const SECCIONES = [
   { ruta: '', texto: 'En directo', C: Directo },
@@ -13,6 +14,7 @@ const SECCIONES = [
   { ruta: 'clasificaciones', texto: 'Clasificaciones', C: Grupos },
   { ruta: 'cuadros', texto: 'Cuadros', C: Cuadros },
   { ruta: 'campos', texto: 'Campos', C: Campos },
+  { ruta: 'info', texto: 'Info', C: Info },
 ]
 
 function useRuta() {

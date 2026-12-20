@@ -3,6 +3,7 @@ import { useTorneo } from '../lib/datos'
 import { clasificar, estadoEquipos, horaPrevista } from '../lib/clasificacion'
 import type { Partido } from '../lib/tipos'
 import { Dragon } from '../componentes/Dragon'
+import { Plano } from '../componentes/Plano'
 import { Cuadro, enMarcha, etiquetaFase, Selector, TablaGrupo, TarjetaPartido } from '../componentes/ui'
 
 const guardado = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
@@ -162,22 +163,27 @@ export const mapa = (lat: number | null, lng: number | null) =>
 
 export function Campos() {
   const { campos, partidos } = useTorneo()
+  const [sel, setSel] = useState<number | null>(null)
   return (
     <>
       <div className="titular"><h1>Campos y vestuarios</h1>
-        <p>Ciudad Deportiva del Real Zaragoza. El vestuario de cada equipo es el del campo de su primer partido.</p></div>
+        <p>Ciudad Deportiva del Real Zaragoza. Cada campo tiene su vestuario con el mismo número: C1 → V1, C2 → V2…</p></div>
+      <section className="tarjeta"><Plano campo={sel} vestuario={sel} /></section>
       <div className="rejilla">
         {campos.map((c) => {
           const p = partidoActual(partidos.filter((x) => x.campo_id === c.id))
           const url = mapa(c.lat, c.lng)
           return (
-            <article key={c.id} className="tarjeta">
+            <article key={c.id} className={`tarjeta${sel === c.id ? ' sel' : ''}`}>
               <header className="tarjeta-cab"><strong>{c.nombre}</strong><span className="chip chip-prox">Vestuario {c.id}</span></header>
               {c.notas && <p className="meta">{c.notas}</p>}
               {p && <p className="meta">Ahora: {p.categoria_id} · {etiquetaFase(p)} ({horaPrevista(p)})</p>}
-              {url
-                ? <a className="boton" href={url} target="_blank" rel="noreferrer">Cómo llegar</a>
-                : <p className="nota">Ubicación exacta pendiente.</p>}
+              <div className="acciones">
+                <button type="button" className="boton secundario mini" aria-pressed={sel === c.id} onClick={() => setSel(sel === c.id ? null : c.id)}>
+                  {sel === c.id ? 'Quitar del plano' : 'Ver en el plano'}
+                </button>
+                {url && <a className="boton mini" href={url} target="_blank" rel="noreferrer">Cómo llegar</a>}
+              </div>
             </article>
           )
         })}
@@ -254,6 +260,8 @@ export function MiEquipo() {
             <div><span>Vestuario</span><b>{vest}</b></div>
           </div>
           {enMarcha(proximo) && <TarjetaPartido p={proximo} destacar={mio.id} />}
+          <Plano campo={proximo.campo_id} vestuario={vest} compacto />
+          <p className="nota">En naranja, tu campo (C{proximo.campo_id}) y tu vestuario (V{vest}).</p>
           {url ? <a className="boton" href={url} target="_blank" rel="noreferrer">Cómo llegar al campo</a> : !enMarcha(proximo) && <p className="nota">Preséntate en el campo 5 minutos antes de la hora.</p>}
         </section>
       ) : cruce ? (
