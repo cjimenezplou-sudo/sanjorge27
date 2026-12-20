@@ -60,6 +60,10 @@ export function Horarios() {
     (!eq || p.local_id === eq || p.visitante_id === eq))
   const horas = [...new Set(lista.map((p) => horaPrevista(p)))].sort()
   const eqsCat = equipos.filter((e) => cat === 'todas' || e.categoria_id === cat)
+  const hayFiltros = cat !== 'todas' || campo !== 'todos' || eq !== ''
+  const mio = equipos.find((e) => e.id === guardado('sj27-equipo'))
+  const borrar = () => { setCat('todas'); setCampo('todos'); setEq('') }
+  const soloMio = () => { if (mio) { setCat(mio.categoria_id); setCampo('todos'); setEq(mio.id) } }
   return (
     <>
       <div className="titular"><h1>Horarios</h1></div>
@@ -82,6 +86,18 @@ export function Horarios() {
             {eqsCat.map((e) => <option key={e.id} value={e.id}>{e.nombre} ({e.grupo})</option>)}
           </select>
         </label>
+      </div>
+      <div className="barra-filtros">
+        <span className="contador-res">{lista.length} {lista.length === 1 ? 'partido' : 'partidos'}</span>
+        {mio && eq !== mio.id && (
+          <button type="button" className="boton secundario mini" onClick={soloMio}>Solo {mio.nombre}</button>
+        )}
+        {hayFiltros && (
+          <button type="button" className="boton secundario mini" onClick={borrar}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            &nbsp;Borrar filtros
+          </button>
+        )}
       </div>
       {horas.map((h) => (
         <section key={h} className="bloque-hora">
