@@ -26,7 +26,7 @@ interface Torneo {
 
 const Ctx = createContext<Torneo | null>(null)
 
-const POLL_MS = 15000
+const POLL_MS = 20000
 
 function etiquetaFuente(f: string | null | undefined): string {
   if (!f) return 'Por decidir'
@@ -52,14 +52,39 @@ export function TorneoProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null)
   const enDirecto = useRef(false)
 
-  const cargarVariables = useCallback(async () => {
-    const [p, a] = await Promise.all([
-      supabase.from('partidos').select('*').order('hora').order('campo_id'),
-      supabase.from('avisos').select('*').eq('activo', true).order('creado_en', { ascending: false }),
-    ])
-    if (p.error || a.error) throw p.error ?? a.error
-    setPartidos(p.data as Partido[])
+  // Marca de tiempo del último cambio recibido: las consultas periódicas piden solo lo nuevo.
+  const ultimo = useRef<string | null>(null)
+  const marcar = (ps: Partido[]) => {
+    for (const p of ps) if (!ultimo.current || p.actualizado_en > ultimo.current) ultimo.current = p.actualizado_en
+  }
+
+  const cargarAvisos = useCallback(async () => {
+    const a = await supabase.from('avisos').select('*').eq('activo', true).order('creado_en', { ascending: false })
+    if (a.error) throw a.error
     setAvisos(a.data as Aviso[])
+  }, [])
+
+  /** completo = todos los partidos; si no, solo los cambiados desde el último recibido. */
+  const cargarVariables = useCallback(async (completo = false) => {
+    if (completo || !ultimo.current) {
+      const p = await supabase.from('partidos').select('*').order('hora').order('campo_id')
+      if (p.error) throw p.error
+      const ps = p.data as Partido[]
+      ultimo.current = null
+      marcar(ps)
+      setPartidos(ps)
+    } else {
+      // 2 s de solape por si dos cambios llegan casi a la vez.
+      const desde = new Date(new Date(ultimo.current).getTime() - 2000).toISOString()
+      const p = await supabase.from('partidos').select('*').gt('actualizado_en', desde)
+      if (p.error) throw p.error
+      const nuevos = p.data as Partido[]
+      if (nuevos.length) {
+        marcar(nuevos)
+        const porId = new Map(nuevos.map((x) => [x.id, x]))
+        setPartidos((ps) => ps.map((x) => porId.get(x.id) ?? x))
+      }
+    }
     setActualizado(new Date())
     setError(null)
   }, [])
@@ -75,13 +100,13 @@ export function TorneoProvider({ children }: { children: ReactNode }) {
       setCategorias(c.data as Categoria[])
       setCampos(cp.data as Campo[])
       setEquipos(e.data as Equipo[])
-      await cargarVariables()
+      await Promise.all([cargarVariables(true), cargarAvisos()])
     } catch (err) {
       setError('No se pudieron cargar los datos. Reintentando…')
       setConexion('sin_conexion')
       console.error(err)
     }
-  }, [cargarVariables])
+  }, [cargarVariables, cargarAvisos])
 
   useEffect(() => {
     if (DEMO) {
@@ -96,28 +121,29 @@ export function TorneoProvider({ children }: { children: ReactNode }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'partidos' }, (msg) => {
         const nuevo = msg.new as Partido
         if (!nuevo?.id) return
+        marcar([nuevo])
         setPartidos((ps) => ps.map((p) => (p.id === nuevo.id ? nuevo : p)))
         setActualizado(new Date())
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'avisos' }, () => {
-        cargarVariables().catch(() => {})
+        cargarAvisos().catch(() => {})
       })
       .subscribe((estado) => {
         enDirecto.current = estado === 'SUBSCRIBED'
         if (estado === 'SUBSCRIBED') {
           setConexion('directo')
-          cargarVariables().catch(() => {}) // por si algo cambió mientras conectaba
+          cargarVariables().catch(() => {}) // lo que cambió mientras conectaba
         } else if (estado === 'CHANNEL_ERROR' || estado === 'TIMED_OUT' || estado === 'CLOSED') {
           setConexion('periodico')
         }
       })
 
-    // Respaldo: consulta periódica si no hay directo; revisión suave cada minuto si lo hay.
+    // Respaldo: consulta periódica (solo cambios) si no hay directo; revisión suave cada 2 min si lo hay.
     let n = 0
     const t = setInterval(() => {
       n++
-      if (!enDirecto.current || n % 4 === 0) {
-        cargarVariables()
+      if (!enDirecto.current || n % 6 === 0) {
+        Promise.all([cargarVariables(), n % 3 === 0 ? cargarAvisos() : null])
           .then(() => { if (!enDirecto.current) setConexion('periodico') })
           .catch(() => setConexion('sin_conexion'))
       }
@@ -129,7 +155,7 @@ export function TorneoProvider({ children }: { children: ReactNode }) {
       document.removeEventListener('visibilitychange', alVolver)
       supabase.removeChannel(canal)
     }
-  }, [recargar, cargarVariables])
+  }, [recargar, cargarVariables, cargarAvisos])
 
   const porId = useMemo(() => new Map(equipos.map((e) => [e.id, e])), [equipos])
   const equipo = useCallback((id: string | null) => (id ? porId.get(id) : undefined), [porId])

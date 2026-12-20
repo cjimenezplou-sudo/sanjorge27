@@ -66,6 +66,7 @@ create table partidos (
 );
 create index partidos_campo_hora on partidos (campo_id, hora);
 create index partidos_categoria on partidos (categoria_id);
+create index partidos_actualizado on partidos (actualizado_en);
 
 create table perfiles (
   user_id  uuid primary key references auth.users on delete cascade,

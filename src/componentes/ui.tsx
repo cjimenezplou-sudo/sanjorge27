@@ -119,7 +119,7 @@ export function Cuadro({ cat }: { cat: Categoria }) {
 const TXT_CONEXION: Record<Conexion, string> = {
   cargando: 'Conectando…',
   directo: 'En directo',
-  periodico: 'Actualizando cada 15 s',
+  periodico: 'Actualizando cada 20 s',
   sin_conexion: 'Sin conexión',
 }
 
