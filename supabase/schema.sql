@@ -55,7 +55,7 @@ create table partidos (
   penaltis_local      int  check (penaltis_local >= 0),
   penaltis_visitante  int  check (penaltis_visitante >= 0),
   estado              estado_partido not null default 'programado',
-  incomparecencia     text check (incomparecencia in ('local', 'visitante')),
+  incomparecencia     text check (incomparecencia in ('local', 'visitante')), -- solo marca; el resultado lo pone el superadmin
   retraso_min         int  not null default 0,
   vestuario_local     int,
   vestuario_visitante int,
@@ -151,12 +151,6 @@ begin
     if new.estado in ('aplazado', 'anulado') then
       raise exception 'Solo el superadministrador puede aplazar o anular un partido';
     end if;
-  end if;
-
-  if new.incomparecencia is distinct from old.incomparecencia and new.incomparecencia is not null then
-    new.goles_local     := case when new.incomparecencia = 'visitante' then 3 else 0 end;
-    new.goles_visitante := case when new.incomparecencia = 'local'     then 3 else 0 end;
-    new.estado := 'finalizado';
   end if;
 
   if new.estado = 'en_juego' and old.estado = 'programado' and new.iniciado_en is null then
