@@ -8,8 +8,8 @@ export function Dragon({ className }: { className?: string }) {
     <defs>
     <clipPath id={id}><circle cx="112" cy="348" r="49" /></clipPath>
     </defs>
-    <path d="M248 436 C305 470 338 470 360 440 C370 426 386 430 384 446 C380 482 328 502 266 482 Z" fill="#1B3FB8" />
-    <path d="M360 440 L394 414 L385 450 Z" fill="#F6C79A" />
+    <path d="M222 392 C284 398 326 414 350 442 C360 454 372 458 384 450 C380 470 354 482 332 466 C306 446 268 430 222 424 Z" fill="#1B3FB8" />
+    <path d="M378 454 L400 432 L392 466 Z" fill="#F6C79A" />
     <path d="M140 272 C110 230 70 202 26 198 C42 224 38 250 52 272 C68 264 80 274 84 292 C100 284 112 292 118 308 Z" fill="#EA6E45" />
     <path d="M260 272 C290 230 330 202 374 198 C358 224 362 250 348 272 C332 264 320 274 316 292 C300 284 288 292 282 308 Z" fill="#EA6E45" />
     <path d="M134 278 L60 222 M128 290 L72 262 M318 222 L266 278 M328 262 L272 290" stroke="#C9542F" strokeWidth="3" strokeLinecap="round" fill="none" />
