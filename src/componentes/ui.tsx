@@ -62,6 +62,8 @@ export function TablaGrupo({ equipos, partidos, plazas, destacar, titulo }: {
   const filas = clasificar(equipos, partidos, { enVivo: true })
   const est = estadoEquipos(clasificar(equipos, partidos), plazas)
   const hayVivo = partidos.some(enMarcha)
+  // El empate total solo se señala cuando el grupo ha terminado.
+  const terminado = filas.every((f) => f.restantes === 0) && !hayVivo
   return (
     <section className="tarjeta tabla-grupo">
       <header className="tarjeta-cab">
@@ -81,7 +83,7 @@ export function TablaGrupo({ equipos, partidos, plazas, destacar, titulo }: {
                 <td className="izq">
                   {f.equipo.nombre}
                   {e === 'clasificado' && <span className="senal ok" title="Clasificado"> ✓</span>}
-                  {f.sinResolver && <span className="senal aviso" title="Empate pendiente de penaltis o sorteo"> *</span>}
+                  {terminado && f.sinResolver && <span className="senal duda" title="Empate pendiente de penaltis o sorteo"> *</span>}
                 </td>
                 <td>{f.pj}</td><td>{f.dg > 0 ? `+${f.dg}` : f.dg}</td><td><b>{f.pts}</b></td>
               </tr>
@@ -89,7 +91,7 @@ export function TablaGrupo({ equipos, partidos, plazas, destacar, titulo }: {
           })}
         </tbody>
       </table>
-      {filas.some((f) => f.sinResolver) && <p className="nota">* Empate total: se decide con 3 penaltis o sorteo.</p>}
+      {terminado && filas.some((f) => f.sinResolver) && <p className="nota">* Empate total: se decide con 3 penaltis o sorteo.</p>}
     </section>
   )
 }

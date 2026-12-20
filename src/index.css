@@ -111,7 +111,7 @@ select, input { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 1
 .tabla-grupo tr.zona td:first-child { box-shadow: inset 3px 0 0 var(--azul); }
 .tabla-grupo tr.mio { background: #EEF2FC; font-weight: 800; }
 .senal.ok { color: var(--ok); font-weight: 800; }
-.senal.aviso { color: var(--naranja-osc); font-weight: 800; }
+.senal.duda { color: var(--naranja-osc); font-weight: 800; }
 
 /* Listas de partidos */
 .bloque-hora { display: flex; flex-direction: column; gap: 8px; }
