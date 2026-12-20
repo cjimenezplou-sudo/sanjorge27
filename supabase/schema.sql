@@ -237,5 +237,13 @@ begin
   return n;
 end $$;
 
+-- ---------------------------------------------------------------- acceso desde la API
+-- Las tablas se exponen a la API; quién puede leer o escribir lo deciden las políticas RLS.
+grant usage on schema public to anon, authenticated;
+grant select on all tables in schema public to anon, authenticated;
+grant insert, update, delete on all tables in schema public to authenticated;
+grant usage on all sequences in schema public to authenticated;
+grant execute on all functions in schema public to anon, authenticated;
+
 -- ---------------------------------------------------------------- tiempo real
 alter publication supabase_realtime add table partidos, avisos;
