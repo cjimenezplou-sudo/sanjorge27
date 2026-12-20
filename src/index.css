@@ -148,7 +148,7 @@ select, input { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 1
 .proximo .hora-grande { font-family: var(--serif); font-size: 34px; font-weight: 900; color: var(--azul); }
 .rival { margin: 0; font-size: 20px; font-weight: 800; }
 .dato-doble { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.dato-doble div { background: var(--crema); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; }
+.dato-doble > div:not(.dato-plano) { background: var(--crema); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; }
 .dato-doble span { font-size: 12px; font-weight: 700; color: var(--texto-2); }
 .dato-doble b { font-size: 28px; }
 
@@ -211,11 +211,18 @@ select, input { font: inherit; font-size: 16px; min-height: 44px; padding: 8px 1
 .servicios dd { margin: 2px 0 0; color: var(--texto-2); font-size: 15px; }
 .aviso-suave { margin: 0; background: #FFF3D6; border-radius: 10px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
 .bloque-norma ul { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
-.dato-triple { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-.dato-triple > div { background: var(--crema); border-radius: 12px; padding: 10px 14px; display: flex; flex-direction: column; }
-.dato-triple span { font-size: 12px; font-weight: 700; color: var(--texto-2); }
-.dato-triple b { font-size: 28px; }
-.plano-mini { border: 2px solid var(--linea); border-radius: 12px; background: var(--blanco); padding: 4px; display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-height: 44px; }
-.plano-mini .plano svg { border-radius: 8px; aspect-ratio: 1; }
-.plano-mini span { font-size: 12px; font-weight: 800; color: var(--azul); text-align: center; }
+.dato-plano { background: var(--crema); border: 0; border-radius: 12px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; font: inherit; color: inherit; width: 100%; }
+button.dato-plano { cursor: pointer; }
+button.dato-plano:hover { box-shadow: inset 0 0 0 2px var(--azul); }
+.dato-texto { display: flex; flex-direction: column; }
+.dato-texto span { font-size: 13px; font-weight: 700; color: var(--texto-2); }
+.dato-texto b { font-size: 30px; color: var(--marino); }
+.dato-mini { width: 96px; flex: none; display: flex; flex-direction: column; gap: 2px; }
+.dato-mini .plano { margin: 0; }
+.dato-mini .plano svg { width: 100%; height: auto; border-radius: 6px; border: 1px solid var(--linea); background: var(--blanco); }
+.dato-mini figcaption { display: none; }
+.dato-mini small { font-size: 11px; font-weight: 800; color: var(--azul); text-align: center; }
 .plano-modal .tarjeta { width: min(980px, 100%); max-height: 100%; overflow: auto; }
+.dato-doble { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.dato-plano { min-width: 0; }
+@media (max-width: 480px) { .dato-plano { padding: 8px 8px 8px 12px; gap: 6px; } .dato-mini { width: 84px; } .dato-texto span { font-size: 12px; } }

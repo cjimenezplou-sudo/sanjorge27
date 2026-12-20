@@ -3,7 +3,7 @@ import { useTorneo } from '../lib/datos'
 import { clasificar, estadoEquipos, horaPrevista } from '../lib/clasificacion'
 import type { Partido } from '../lib/tipos'
 import { Dragon } from '../componentes/Dragon'
-import { Plano, PlanoMini } from '../componentes/Plano'
+import { Plano, DatoPlano } from '../componentes/Plano'
 import { Cuadro, enMarcha, etiquetaFase, Selector, TablaGrupo, TarjetaPartido } from '../componentes/ui'
 
 const guardado = (k: string) => { try { return localStorage.getItem(k) } catch { return null } }
@@ -255,10 +255,9 @@ export function MiEquipo() {
           <header className="tarjeta-cab"><span className="antetitulo">{enMarcha(proximo) ? 'Jugando ahora' : 'Próximo partido'}</span><span className="hora-grande">{horaPrevista(proximo)}</span></header>
           <p className="rival">vs {rival}</p>
           <p className="meta">{etiquetaFase(proximo)}{proximo.retraso_min > 0 && <span className="retraso"> · {proximo.retraso_min} min de retraso</span>}</p>
-          <div className="dato-triple">
-            <div><span>Campo</span><b>{proximo.campo_id}</b></div>
-            <div><span>Vestuario</span><b>{vest}</b></div>
-            <PlanoMini campo={proximo.campo_id} vestuario={vest} />
+          <div className="dato-doble">
+            <DatoPlano tipo="campo" numero={proximo.campo_id} />
+            <DatoPlano tipo="vestuario" numero={vest} />
           </div>
           {enMarcha(proximo) && <TarjetaPartido p={proximo} destacar={mio.id} />}
           {url ? <a className="boton" href={url} target="_blank" rel="noreferrer">Cómo llegar al campo</a> : !enMarcha(proximo) && <p className="nota">Preséntate en el campo 5 minutos antes de la hora.</p>}
@@ -267,10 +266,9 @@ export function MiEquipo() {
         <section className="tarjeta proximo">
           <header className="tarjeta-cab"><span className="antetitulo">{etiquetaFase(cruce)}</span><span className="hora-grande">{horaPrevista(cruce)}</span></header>
           <p className="rival">¡Enhorabuena! Juegas la siguiente fase.</p>
-          <div className="dato-triple">
-            <div><span>Campo</span><b>{cruce.campo_id}</b></div>
-            <div><span>Vestuario</span><b>{cruce.vestuario_local}</b></div>
-            <PlanoMini campo={cruce.campo_id} vestuario={cruce.vestuario_local} />
+          <div className="dato-doble">
+            <DatoPlano tipo="campo" numero={cruce.campo_id} />
+            <DatoPlano tipo="vestuario" numero={cruce.vestuario_local} />
           </div>
           <p className="nota">El rival aparecerá en cuanto la organización confirme los grupos.</p>
         </section>

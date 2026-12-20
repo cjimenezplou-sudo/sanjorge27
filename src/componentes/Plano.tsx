@@ -130,8 +130,9 @@ export function Plano({ campo, vestuario, compacto, recorte }: Props) {
   )
 }
 
-/** Miniatura centrada en tu campo; al tocarla abre el plano completo a pantalla completa. */
-export function PlanoMini({ campo, vestuario }: { campo: number; vestuario?: number | null }) {
+/** Casilla "Campo N" o "Vestuario N" con el plano entero en pequeño (lo suyo en naranja).
+ *  Al tocarla, el plano se abre en grande con lo mismo resaltado. */
+export function DatoPlano({ tipo, numero }: { tipo: 'campo' | 'vestuario'; numero?: number | null }) {
   const [abierto, setAbierto] = useState(false)
   const cerrar = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -141,21 +142,27 @@ export function PlanoMini({ campo, vestuario }: { campo: number; vestuario?: num
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
   }, [abierto])
+  const nombre = tipo === 'campo' ? 'Campo' : 'Vestuario'
+  const props = tipo === 'campo' ? { campo: numero } : { vestuario: numero }
+  if (numero == null) return <div className="dato-plano"><div className="dato-texto"><span>{nombre}</span><b>—</b></div></div>
   return (
     <>
-      <button type="button" className="plano-mini" onClick={() => setAbierto(true)}
-        aria-label={`Ver el plano del recinto: campo ${campo}${vestuario ? ` y vestuario ${vestuario}` : ''}`}>
-        <Plano campo={campo} vestuario={vestuario} recorte />
-        <span>Ver plano</span>
+      <button type="button" className="dato-plano" onClick={() => setAbierto(true)}
+        aria-label={`${nombre} ${numero}. Ver en el plano`}>
+        <div className="dato-texto"><span>{nombre}</span><b>{numero}</b></div>
+        <div className="dato-mini">
+          <Plano {...props} compacto />
+          <small>Ver plano</small>
+        </div>
       </button>
       {abierto && createPortal(
         <div className="modal plano-modal" role="dialog" aria-modal="true" aria-label="Plano del recinto" onClick={() => setAbierto(false)}>
           <div className="tarjeta" onClick={(e) => e.stopPropagation()}>
             <header className="tarjeta-cab">
-              <h2>Campo {campo}{vestuario ? ` · Vestuario ${vestuario}` : ''}</h2>
+              <h2>{nombre} {numero}</h2>
               <button ref={cerrar} type="button" className="boton secundario mini" onClick={() => setAbierto(false)}>Cerrar</button>
             </header>
-            <Plano campo={campo} vestuario={vestuario} />
+            <Plano {...props} />
           </div>
         </div>,
         document.body,
