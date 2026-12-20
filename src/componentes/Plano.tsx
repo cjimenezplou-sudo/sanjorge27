@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 // Plano del recinto (Ciudad Deportiva RZ), redibujado a partir del plano de la organización.
 // Esquema no a escala. Puede resaltar un campo y un vestuario.
 
@@ -5,6 +7,8 @@ interface Props {
   campo?: number | null
   vestuario?: number | null
   compacto?: boolean
+  /** Encuadra la vista en el campo y el vestuario resaltados (para miniaturas). */
+  recorte?: boolean
 }
 
 type Caja = [x: number, y: number, w: number, h: number]
@@ -36,7 +40,23 @@ const ZONAS: { texto: string; caja: Caja; fondo: string; borde: string; tam?: nu
 
 const NARANJA = '#E86D45'
 
-export function Plano({ campo, vestuario, compacto }: Props) {
+function encuadre(campo?: number | null, vestuario?: number | null) {
+  const cajas: Caja[] = []
+  const c = CAMPOS.find((x) => x.id === campo)
+  const v = VESTUARIOS.find((x) => x.id != null && x.id === vestuario)
+  if (c) cajas.push(c.caja)
+  if (v) cajas.push(v.caja)
+  if (!cajas.length) return '170 90 1262 1120'
+  const x0 = Math.min(...cajas.map((b) => b[0])) - 40
+  const y0 = Math.min(...cajas.map((b) => b[1])) - 40
+  const x1 = Math.max(...cajas.map((b) => b[0] + b[2])) + 40
+  const y1 = Math.max(...cajas.map((b) => b[1] + b[3])) + 40
+  const lado = Math.max(x1 - x0, y1 - y0)
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2
+  return `${cx - lado / 2} ${cy - lado / 2} ${lado} ${lado}`
+}
+
+export function Plano({ campo, vestuario, compacto, recorte }: Props) {
   const txt = (x: number, y: number, t: string, tam: number, color = '#0B1F5C', peso = 800) => (
     <text x={x} y={y} fontSize={tam} fontWeight={peso} fill={color} textAnchor="middle" dominantBaseline="central" fontFamily="Archivo, sans-serif">{t}</text>
   )
@@ -44,8 +64,8 @@ export function Plano({ campo, vestuario, compacto }: Props) {
     ? `Plano del recinto: ${campo ? `campo ${campo} resaltado` : ''}${campo && vestuario ? ' y ' : ''}${vestuario ? `vestuario ${vestuario} resaltado` : ''}`
     : 'Plano del recinto del Torneo San Jorge'
   return (
-    <figure className={`plano${compacto ? ' compacto' : ''}`}>
-      <svg viewBox="170 90 1262 1120" role="img" aria-label={etiqueta}>
+    <figure className={`plano${compacto ? ' compacto' : ''}${recorte ? ' recorte' : ''}`}>
+      <svg viewBox={recorte ? encuadre(campo, vestuario) : '170 90 1262 1120'} role="img" aria-label={etiqueta}>
         <rect x="172" y="95" width="1256" height="1110" rx="6" fill="#EDF2EA" stroke="#C9D9C4" strokeWidth="3" />
         {/* Entradas */}
         <rect x="204" y="254" width="54" height="108" rx="6" fill="#E3EAF7" stroke="#3B5BA8" strokeWidth="3" />
@@ -101,11 +121,45 @@ export function Plano({ campo, vestuario, compacto }: Props) {
         {txt(1025, 972, 'Campo', 22, '#2F5A28', 500)}
         {txt(1025, 1000, '(sin nombre)', 22, '#2F5A28', 500)}
       </svg>
-      {!compacto && (
+      {!compacto && !recorte && (
         <figcaption className="nota">
           Esquema no a escala.{campo ? ` En naranja: campo ${campo}${vestuario ? ` y vestuario ${vestuario}` : ''}.` : ''}
         </figcaption>
       )}
     </figure>
+  )
+}
+
+/** Miniatura centrada en tu campo; al tocarla abre el plano completo a pantalla completa. */
+export function PlanoMini({ campo, vestuario }: { campo: number; vestuario?: number | null }) {
+  const [abierto, setAbierto] = useState(false)
+  const cerrar = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!abierto) return
+    cerrar.current?.focus()
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierto(false) }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [abierto])
+  return (
+    <>
+      <button type="button" className="plano-mini" onClick={() => setAbierto(true)}
+        aria-label={`Ver el plano del recinto: campo ${campo}${vestuario ? ` y vestuario ${vestuario}` : ''}`}>
+        <Plano campo={campo} vestuario={vestuario} recorte />
+        <span>Ver plano</span>
+      </button>
+      {abierto && createPortal(
+        <div className="modal plano-modal" role="dialog" aria-modal="true" aria-label="Plano del recinto" onClick={() => setAbierto(false)}>
+          <div className="tarjeta" onClick={(e) => e.stopPropagation()}>
+            <header className="tarjeta-cab">
+              <h2>Campo {campo}{vestuario ? ` · Vestuario ${vestuario}` : ''}</h2>
+              <button ref={cerrar} type="button" className="boton secundario mini" onClick={() => setAbierto(false)}>Cerrar</button>
+            </header>
+            <Plano campo={campo} vestuario={vestuario} />
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
   )
 }
