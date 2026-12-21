@@ -10,13 +10,25 @@ import { partidoActual } from './Publico'
 import { PanelCampo } from './Delegado'
 
 type Vista = 'campos' | 'grupos' | 'partidos' | 'avisos' | 'cambios' | 'pruebas'
+const VISTAS: Vista[] = ['campos', 'grupos', 'partidos', 'avisos', 'cambios', 'pruebas']
 
 export function Admin() {
   return <Acceso rol="superadmin">{(perfil, salir) => <PanelAdmin perfil={perfil} salir={salir} />}</Acceso>
 }
 
 function PanelAdmin({ perfil, salir }: { perfil: Perfil; salir: () => void }) {
-  const [vista, setVista] = useState<Vista>('campos')
+  // La sección va en la dirección (#/admin/partidos): al recargar o volver atrás sigues en el mismo sitio.
+  const leer = (): Vista => {
+    const v = window.location.hash.replace(/^#\/?admin\/?/, '') as Vista
+    return VISTAS.includes(v) ? v : 'campos'
+  }
+  const [vista, setVistaEstado] = useState<Vista>(leer)
+  useEffect(() => {
+    const f = () => setVistaEstado(leer())
+    window.addEventListener('hashchange', f)
+    return () => window.removeEventListener('hashchange', f)
+  }, [])
+  const setVista = (v: Vista) => { window.location.hash = `#/admin/${v}` }
   const [msg, setMsg] = useState<string | null>(null)
   const avisar = (m: string) => { setMsg(m); setTimeout(() => setMsg(null), 4000) }
   return (

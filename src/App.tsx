@@ -33,18 +33,22 @@ function Contenido() {
   const { categorias, error } = useTorneo()
   const base = import.meta.env.BASE_URL
 
-  if (ruta === 'tv') return categorias.length ? <Tv /> : <Cargando />
-  const privada = ruta === 'delegado' || ruta === 'admin'
+  const raiz = ruta.split('/')[0]
+  if (raiz === 'tv') return categorias.length ? <Tv /> : <Cargando />
+  const privada = raiz === 'delegado' || raiz === 'admin'
   const sec = SECCIONES.find((s) => s.ruta === ruta) ?? SECCIONES[0]
 
   return (
     <>
       <header className="cabecera">
         <div className="cabecera-in">
-          <a className="marca" href="#/">
+          <a className="marca" href={privada ? `#/${raiz}` : '#/'}>
             <img src={`${base}escudo-rz.png`} alt="Real Zaragoza" width={28} height={48} />
             <span><small>XVII Torneo</small>San Jorge</span>
           </a>
+          {privada && (
+            <a className="ver-web" href="#/" target="_blank" rel="noopener">Ver la web pública ↗</a>
+          )}
           {!privada && (
             <nav aria-label="Secciones">
               {SECCIONES.map((s) => (
@@ -57,7 +61,7 @@ function Contenido() {
       <main className="principal">
         {!privada && <BarraEstado />}
         {error && <p className="error">{error}</p>}
-        {!categorias.length ? <Cargando /> : ruta === 'delegado' ? <Delegado /> : ruta === 'admin' ? <Admin /> : (
+        {!categorias.length ? <Cargando /> : raiz === 'delegado' ? <Delegado /> : raiz === 'admin' ? <Admin /> : (
 <sec.C />
         )}
       </main>

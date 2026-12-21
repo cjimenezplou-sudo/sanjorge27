@@ -30,7 +30,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* Cabecera */
 .cabecera { background: var(--marino); color: var(--blanco); position: sticky; top: 0; z-index: 10; }
-.cabecera-in { max-width: 1200px; margin: 0 auto; padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.cabecera-in { max-width: 1200px; margin: 0 auto; padding: 10px 16px; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 .marca { display: flex; align-items: center; gap: 10px; color: var(--blanco); text-decoration: none; }
 .marca img { width: 28px; height: 48px; object-fit: contain; }
 .marca span { font-family: var(--serif); font-weight: 900; font-size: 22px; line-height: 1; display: flex; flex-direction: column; }
@@ -241,3 +241,5 @@ button.dato-plano:hover { box-shadow: inset 0 0 0 2px var(--azul); }
 .enlace { background: none; border: 0; padding: 0; color: var(--azul); text-decoration: underline; font: inherit; cursor: pointer; }
 .editor .doble { grid-column: span 2; }
 @media (max-width: 600px) { .editor .doble { grid-column: auto; } }
+.ver-web { color: #fff; font-weight: 700; font-size: 14px; text-decoration: none; border: 1.5px solid rgba(255,255,255,.4); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
+.ver-web:hover { border-color: #fff; }
