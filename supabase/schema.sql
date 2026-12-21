@@ -31,7 +31,8 @@ create table equipos (
   nombre       text not null,
   escudo_url   text,
   vestuario    int,
-  desempate    int                   -- orden manual tras sorteo/penaltis (1 = mejor)
+  desempate    int,                  -- orden manual tras sorteo/penaltis (1 = mejor)
+  posicion_manual smallint           -- orden del grupo fijado a mano por la organización
 );
 
 create type estado_partido as enum
@@ -251,7 +252,7 @@ begin
     visitante_id = case when fase = 'Grupos' then visitante_id end;
   get diagnostics n = row_count;
   perform set_config('sj.interno', '', true);
-  update equipos set desempate = null;
+  update equipos set desempate = null, posicion_manual = null;
   update avisos set activo = false;
   delete from auditoria;
   return n;
@@ -268,4 +269,4 @@ grant usage on all sequences in schema public to authenticated;
 grant execute on all functions in schema public to anon, authenticated;
 
 -- ---------------------------------------------------------------- tiempo real
-alter publication supabase_realtime add table partidos, avisos;
+alter publication supabase_realtime add table partidos, avisos, equipos;

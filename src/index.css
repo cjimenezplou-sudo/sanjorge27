@@ -226,3 +226,18 @@ button.dato-plano:hover { box-shadow: inset 0 0 0 2px var(--azul); }
 .dato-doble { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .dato-plano { min-width: 0; }
 @media (max-width: 480px) { .dato-plano { padding: 8px 8px 8px 12px; gap: 6px; } .dato-mini { width: 84px; } .dato-texto span { font-size: 12px; } }
+.ventana { max-height: calc(100vh - 32px); overflow: auto; }
+.modal .tarjeta.ancha { width: min(760px, 100%); }
+.editor fieldset { border: 1px solid var(--linea); border-radius: 12px; padding: 10px 14px 12px; margin: 0 0 12px; }
+.editor legend { font-weight: 800; color: var(--marino); padding: 0 6px; }
+.fila-orden { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; }
+.fila-orden.empate .orden-txt b { color: var(--naranja); }
+.orden-txt { min-width: 0; }
+.flechas { display: flex; gap: 4px; flex: none; }
+.flechas button { width: 34px; height: 30px; border-radius: 8px; border: 1.5px solid var(--linea); background: var(--blanco); color: var(--azul); font-size: 12px; cursor: pointer; }
+.flechas button:hover:not(:disabled) { border-color: var(--azul); }
+.flechas button:disabled { opacity: .3; cursor: default; }
+.nota.manual { color: var(--naranja); font-weight: 700; }
+.enlace { background: none; border: 0; padding: 0; color: var(--azul); text-decoration: underline; font: inherit; cursor: pointer; }
+.editor .doble { grid-column: span 2; }
+@media (max-width: 600px) { .editor .doble { grid-column: auto; } }

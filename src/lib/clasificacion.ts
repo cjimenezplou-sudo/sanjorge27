@@ -22,6 +22,8 @@ export interface FilaClasificacion {
   pts: number
   restantes: number
   sinResolver: boolean
+  /** El orden del grupo lo ha fijado la organización a mano. */
+  manual?: boolean
 }
 
 export type EstadoEquipo = 'clasificado' | 'eliminado' | 'en_juego' | 'pendiente_desempate'
@@ -117,7 +119,13 @@ export function clasificar(
   }
 
   const porPts = [...equipos].sort((a, b) => S(b).pts - S(a).pts)
-  const orden = bloques(porPts, (e) => S(e).pts).flatMap(resolver)
+  let orden = bloques(porPts, (e) => S(e).pts).flatMap(resolver)
+  // Orden fijado a mano por la organización: manda sobre todo lo demás.
+  const manual = equipos.length > 0 && equipos.every((e) => e.posicion_manual != null)
+  if (manual) {
+    orden = [...equipos].sort((a, b) => a.posicion_manual! - b.posicion_manual!)
+    sinResolver.clear()
+  }
 
   return orden.map((e, i) => {
     const s = S(e)
@@ -126,7 +134,7 @@ export function clasificar(
     ).length
     return {
       equipo: e, pos: i + 1, ...s, dg: s.gf - s.gc, restantes,
-      sinResolver: sinResolver.has(e.id),
+      sinResolver: sinResolver.has(e.id), manual,
     }
   })
 }

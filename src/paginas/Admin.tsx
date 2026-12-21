@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useTorneo } from '../lib/datos'
 import { supabase } from '../lib/supabase'
 import { clasificar, horaPrevista } from '../lib/clasificacion'
 import type { EstadoPartido, Partido, Perfil } from '../lib/tipos'
 import { Acceso } from '../componentes/Acceso'
-import { EstadoChip, etiquetaFase, Selector, TarjetaPartido } from '../componentes/ui'
+import { EstadoChip, etiquetaFase, Selector, TarjetaPartido, Ventana } from '../componentes/ui'
 import { partidoActual } from './Publico'
 import { PanelCampo } from './Delegado'
 
@@ -91,6 +91,7 @@ function VistaCampos({ avisar, perfil }: { avisar: (m: string) => void; perfil: 
 function VistaGrupos({ avisar }: { avisar: (m: string) => void }) {
   const { categorias, equipos, partidos, recargar } = useTorneo()
   const [cat, setCat] = useState(categorias[0]?.id ?? '')
+  const [ocupado, setOcupado] = useState<string | null>(null)
   const c = categorias.find((x) => x.id === cat)
   if (!c) return null
   const grupos = [...new Set(equipos.filter((e) => e.categoria_id === c.id).map((e) => e.grupo))].sort()
@@ -99,43 +100,54 @@ function VistaGrupos({ avisar }: { avisar: (m: string) => void }) {
     const { error } = await supabase.rpc('confirmar_grupo', { p_grupo: g, p_orden: orden })
     if (error) avisar(`Error: ${error.message}`); else { avisar(`Grupo ${g} confirmado en el cuadro.`); void recargar() }
   }
-  const desempate = async (id: string, v: number | null) => {
-    const { error } = await supabase.from('equipos').update({ desempate: v }).eq('id', id)
-    if (error) avisar(`Error: ${error.message}`); else void recargar()
+  // Guarda el orden de todo el grupo (1, 2, 3…) o lo quita (null) para volver al automático.
+  const fijarOrden = async (g: string, ids: string[] | null, todos: string[]) => {
+    setOcupado(g)
+    const res = await Promise.all((ids ?? todos).map((id, i) =>
+      supabase.from('equipos').update({ posicion_manual: ids ? i + 1 : null }).eq('id', id)))
+    setOcupado(null)
+    const err = res.find((r) => r.error)?.error
+    if (err) avisar(`Error: ${err.message}`)
+    else { avisar(ids ? `Orden del grupo ${g} cambiado. Pulsa «Confirmar» para llevarlo al cuadro.` : `Grupo ${g}: vuelve el orden automático.`); void recargar() }
   }
 
   return (
     <>
       <Selector etiqueta="Categoría" valor={cat} onCambio={setCat} opciones={categorias.map((x) => ({ valor: x.id, texto: x.id }))} />
-      <p className="nota">Cuando un grupo termina, revisa la clasificación y pulsa «Confirmar» para colocar a los clasificados en el cuadro.</p>
+      <p className="nota">Puedes mover equipos con las flechas (por ejemplo, tras un sorteo o una sanción): el cambio se ve al momento en la web. Cuando el grupo termina, pulsa «Confirmar» para colocar a los clasificados en el cuadro.</p>
       <div className="rejilla">
         {grupos.map((g) => {
           const eqs = equipos.filter((e) => e.grupo === g)
           const ps = partidos.filter((p) => p.grupo === g)
           const filas = clasificar(eqs, ps)
+          const ids = filas.map((f) => f.equipo.id)
+          const manual = filas[0]?.manual
           const terminado = ps.every((p) => p.estado === 'finalizado' || p.estado === 'anulado')
           const colocados = partidos.filter((p) => (p.local_fuente?.startsWith(`G:${g}:`) && p.local_id) || (p.visitante_fuente?.startsWith(`G:${g}:`) && p.visitante_id)).length
           const dudas = filas.some((f) => f.sinResolver && f.pos <= c.plazas + 1)
+          const mover = (i: number, d: -1 | 1) => {
+            const n = [...ids]; [n[i], n[i + d]] = [n[i + d], n[i]]
+            void fijarOrden(g, n, ids)
+          }
           return (
             <section key={g} className="tarjeta">
               <header className="tarjeta-cab"><h3>Grupo {g.replace(c.id, '')}</h3>
                 <span className={`chip ${colocados ? 'chip-ok' : terminado ? 'chip-vivo' : 'chip-prox'}`}>{colocados ? 'Confirmado' : terminado ? 'Listo para confirmar' : 'En juego'}</span></header>
               <ol className="orden">
-                {filas.map((f) => (
-                  <li key={f.equipo.id} className={f.pos <= c.plazas ? 'zona' : ''}>
-                    {f.equipo.nombre} <small>{f.pts} pts · DG {f.dg} · GF {f.gf}</small>
-                    {f.sinResolver && (
-                      <label className="desempate">Desempate
-                        <input type="number" min={1} max={4} value={f.equipo.desempate ?? ''}
-                          onChange={(e) => desempate(f.equipo.id, e.target.value ? Number(e.target.value) : null)} />
-                      </label>
-                    )}
+                {filas.map((f, i) => (
+                  <li key={f.equipo.id} className={`fila-orden${f.pos <= c.plazas ? ' zona' : ''}${f.sinResolver ? ' empate' : ''}`}>
+                    <span className="orden-txt"><b>{f.pos}. {f.equipo.nombre}</b> <small>{f.pts} pts · DG {f.dg} · GF {f.gf}</small></span>
+                    <span className="flechas">
+                      <button type="button" disabled={i === 0 || ocupado === g} onClick={() => mover(i, -1)} aria-label={`Subir ${f.equipo.nombre}`}>▲</button>
+                      <button type="button" disabled={i === filas.length - 1 || ocupado === g} onClick={() => mover(i, 1)} aria-label={`Bajar ${f.equipo.nombre}`}>▼</button>
+                    </span>
                   </li>
                 ))}
               </ol>
-              {dudas && <p className="error">Hay un empate total: anota el orden tras los penaltis o el sorteo (1 = primero).</p>}
+              {manual && <p className="nota manual">Orden fijado a mano. <button type="button" className="enlace" disabled={ocupado === g} onClick={() => fijarOrden(g, null, ids)}>Volver al automático</button></p>}
+              {dudas && <p className="error">Empate total: ordénalos con las flechas según los penaltis o el sorteo.</p>}
               <button type="button" className="boton" disabled={!terminado || dudas}
-                onClick={() => confirmar(g, filas.map((f) => f.equipo.id))}>
+                onClick={() => confirmar(g, ids)}>
                 {colocados ? 'Volver a confirmar' : 'Confirmar clasificados'}
               </button>
             </section>
@@ -147,53 +159,92 @@ function VistaGrupos({ avisar }: { avisar: (m: string) => void }) {
 }
 
 function VistaPartidos({ avisar }: { avisar: (m: string) => void }) {
-  const { partidos, nombre, aplicarLocal } = useTorneo()
+  const { partidos, equipos, campos, nombre, aplicarLocal } = useTorneo()
   const [q, setQ] = useState('')
   const [editando, setEditando] = useState<Partido | null>(null)
+  const [guardando, setGuardando] = useState(false)
+  const cerrar = useCallback(() => setEditando(null), [])
   const lista = partidos.filter((p) => {
-    const t = `${p.id} ${p.categoria_id} ${p.grupo ?? p.eliminatoria} ${nombre(p.local_id)} ${nombre(p.visitante_id)} campo ${p.campo_id}`.toLowerCase()
+    const t = `${p.id} ${p.categoria_id} ${p.grupo ?? p.eliminatoria} ${nombre(p.local_id)} ${nombre(p.visitante_id)} campo ${p.campo_id} c${p.campo_id} ${p.hora.slice(0, 5)}`.toLowerCase()
     return t.includes(q.toLowerCase())
   })
   const guardar = async (e: FormEvent) => {
     e.preventDefault()
     if (!editando) return
-    const { id, goles_local, goles_visitante, penaltis_local, penaltis_visitante, estado, incomparecencia, retraso_min } = editando
-    const cambios = { goles_local, goles_visitante, penaltis_local, penaltis_visitante, estado, incomparecencia, retraso_min }
+    const { id, hora, campo_id, local_id, visitante_id, vestuario_local, vestuario_visitante, goles_local, goles_visitante, penaltis_local, penaltis_visitante, estado, incomparecencia, retraso_min } = editando
+    if (local_id && local_id === visitante_id) { avisar('El local y el visitante no pueden ser el mismo equipo.'); return }
+    const cambios = { hora, campo_id, local_id, visitante_id, vestuario_local, vestuario_visitante, goles_local, goles_visitante, penaltis_local, penaltis_visitante, estado, incomparecencia, retraso_min }
+    setGuardando(true)
     const { error } = await supabase.from('partidos').update(cambios).eq('id', id)
+    setGuardando(false)
     if (error) avisar(`Error: ${error.message}`)
     else { aplicarLocal(id, cambios); avisar(`Partido ${id} guardado.`); setEditando(null) }
   }
   const num = (v: string) => (v === '' ? null : Math.max(0, Number(v)))
+  const ed = editando
+  const set = (c: Partial<Partido>) => setEditando((x) => (x ? { ...x, ...c } : x))
+  const delaCat = ed ? equipos.filter((x) => x.categoria_id === ed.categoria_id).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')) : []
   return (
     <>
-      <label className="buscar">Buscar partido<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Equipo, grupo, campo…" /></label>
-      {editando && (
-        <form className="tarjeta editor" onSubmit={guardar}>
-          <h3>{editando.id} · {editando.categoria_id} · {etiquetaFase(editando)} · Campo {editando.campo_id} · {horaPrevista(editando)}</h3>
-          <p>{nombre(editando.local_id, editando.local_fuente)} vs {nombre(editando.visitante_id, editando.visitante_fuente)}</p>
-          <div className="campos-form">
-            <label>Goles local<input type="number" min={0} value={editando.goles_local} onChange={(e) => setEditando({ ...editando, goles_local: num(e.target.value) ?? 0 })} /></label>
-            <label>Goles visitante<input type="number" min={0} value={editando.goles_visitante} onChange={(e) => setEditando({ ...editando, goles_visitante: num(e.target.value) ?? 0 })} /></label>
-            <label>Penaltis local<input type="number" min={0} value={editando.penaltis_local ?? ''} onChange={(e) => setEditando({ ...editando, penaltis_local: num(e.target.value) })} /></label>
-            <label>Penaltis visitante<input type="number" min={0} value={editando.penaltis_visitante ?? ''} onChange={(e) => setEditando({ ...editando, penaltis_visitante: num(e.target.value) })} /></label>
-            <label>Estado
-              <select value={editando.estado} onChange={(e) => setEditando({ ...editando, estado: e.target.value as EstadoPartido })}>
-                {['programado', 'en_juego', 'descanso', 'finalizado', 'aplazado', 'anulado'].map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}
-              </select>
-            </label>
-            <label>Incomparecencia
-              <select value={editando.incomparecencia ?? ''} onChange={(e) => setEditando({ ...editando, incomparecencia: (e.target.value || null) as Partido['incomparecencia'] })}>
-                <option value="">No</option><option value="local">No se presentó el local</option><option value="visitante">No se presentó el visitante</option>
-              </select>
-            </label>
-            <label>Retraso (min)<input type="number" value={editando.retraso_min} onChange={(e) => setEditando({ ...editando, retraso_min: Number(e.target.value) || 0 })} /></label>
-          </div>
-          <p className="nota">La incomparecencia solo marca el partido: el resultado lo pones tú.</p>
-          <div className="acciones">
-            <button type="button" className="boton secundario" onClick={() => setEditando(null)}>Cancelar</button>
-            <button className="boton">Guardar</button>
-          </div>
-        </form>
+      <label className="buscar">Buscar partido<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Equipo, grupo, campo (c3), hora (09:20)…" /></label>
+      {ed && (
+        <Ventana titulo={`Editar partido ${ed.id}`} cerrar={cerrar} ancha>
+          <form className="editor" onSubmit={guardar}>
+            <p className="nota">{ed.categoria_id} · {etiquetaFase(ed)}</p>
+            <fieldset><legend>Equipos</legend>
+              <div className="campos-form">
+                <label className="doble">Local
+                  <select value={ed.local_id ?? ''} onChange={(e) => set({ local_id: e.target.value || null })}>
+                    <option value="">{ed.local_fuente ? `Por decidir (${nombre(null, ed.local_fuente)})` : 'Por decidir'}</option>
+                    {delaCat.map((x) => <option key={x.id} value={x.id}>{x.nombre} · {x.grupo.replace(ed.categoria_id, 'Grupo ')}</option>)}
+                  </select>
+                </label>
+                <label className="doble">Visitante
+                  <select value={ed.visitante_id ?? ''} onChange={(e) => set({ visitante_id: e.target.value || null })}>
+                    <option value="">{ed.visitante_fuente ? `Por decidir (${nombre(null, ed.visitante_fuente)})` : 'Por decidir'}</option>
+                    {delaCat.map((x) => <option key={x.id} value={x.id}>{x.nombre} · {x.grupo.replace(ed.categoria_id, 'Grupo ')}</option>)}
+                  </select>
+                </label>
+              </div>
+            </fieldset>
+            <fieldset><legend>Resultado</legend>
+              <div className="campos-form">
+                <label>Goles local<input type="number" min={0} value={ed.goles_local} onChange={(e) => set({ goles_local: num(e.target.value) ?? 0 })} /></label>
+                <label>Goles visitante<input type="number" min={0} value={ed.goles_visitante} onChange={(e) => set({ goles_visitante: num(e.target.value) ?? 0 })} /></label>
+                <label>Penaltis local<input type="number" min={0} value={ed.penaltis_local ?? ''} onChange={(e) => set({ penaltis_local: num(e.target.value) })} /></label>
+                <label>Penaltis visitante<input type="number" min={0} value={ed.penaltis_visitante ?? ''} onChange={(e) => set({ penaltis_visitante: num(e.target.value) })} /></label>
+                <label>Estado
+                  <select value={ed.estado} onChange={(e) => set({ estado: e.target.value as EstadoPartido })}>
+                    {[['programado', 'Próximo'], ['en_juego', 'En juego'], ['descanso', 'Descanso'], ['finalizado', 'Final'], ['aplazado', 'Aplazado'], ['anulado', 'Anulado']].map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                  </select>
+                </label>
+                <label>Incomparecencia
+                  <select value={ed.incomparecencia ?? ''} onChange={(e) => set({ incomparecencia: (e.target.value || null) as Partido['incomparecencia'] })}>
+                    <option value="">No</option><option value="local">No se presentó el local</option><option value="visitante">No se presentó el visitante</option>
+                  </select>
+                </label>
+              </div>
+              <p className="nota">La incomparecencia solo marca el partido: el resultado lo pones tú.</p>
+            </fieldset>
+            <fieldset><legend>Hora, campo y vestuarios</legend>
+              <div className="campos-form">
+                <label>Hora<input type="time" step={300} value={ed.hora.slice(0, 5)} onChange={(e) => e.target.value && set({ hora: e.target.value })} /></label>
+                <label>Retraso (min)<input type="number" value={ed.retraso_min} onChange={(e) => set({ retraso_min: Number(e.target.value) || 0 })} /></label>
+                <label>Campo
+                  <select value={ed.campo_id} onChange={(e) => set({ campo_id: Number(e.target.value) })}>
+                    {campos.map((x) => <option key={x.id} value={x.id}>Campo {x.id}</option>)}
+                  </select>
+                </label>
+                <label>Vestuario local<input type="number" min={1} value={ed.vestuario_local ?? ''} onChange={(e) => set({ vestuario_local: num(e.target.value) })} /></label>
+                <label>Vestuario visitante<input type="number" min={1} value={ed.vestuario_visitante ?? ''} onChange={(e) => set({ vestuario_visitante: num(e.target.value) })} /></label>
+              </div>
+            </fieldset>
+            <div className="acciones">
+              <button type="button" className="boton secundario" onClick={cerrar}>Cancelar</button>
+              <button className="boton" disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+            </div>
+          </form>
+        </Ventana>
       )}
       <ul className="lista-partidos">
         {lista.slice(0, 80).map((p) => (

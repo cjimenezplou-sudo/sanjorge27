@@ -125,6 +125,11 @@ export function TorneoProvider({ children }: { children: ReactNode }) {
         setPartidos((ps) => ps.map((p) => (p.id === nuevo.id ? nuevo : p)))
         setActualizado(new Date())
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'equipos' }, (msg) => {
+        const nuevo = msg.new as Equipo
+        if (!nuevo?.id) return
+        setEquipos((es) => es.map((e) => (e.id === nuevo.id ? nuevo : e)))
+      })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'avisos' }, () => {
         cargarAvisos().catch(() => {})
       })

@@ -21,7 +21,8 @@ create table equipos (
   nombre       text not null,
   escudo_url   text,
   vestuario    int,
-  desempate    int                   -- orden manual tras sorteo/penaltis (1 = mejor)
+  desempate    int,                  -- orden manual tras sorteo/penaltis (1 = mejor)
+  posicion_manual smallint           -- orden del grupo fijado a mano por la organización
 );
 create type estado_partido as enum
   ('programado', 'en_juego', 'descanso', 'finalizado', 'aplazado', 'anulado');
@@ -54,6 +55,7 @@ create table partidos (
 );
 create index partidos_campo_hora on partidos (campo_id, hora);
 create index partidos_categoria on partidos (categoria_id);
+create index partidos_actualizado on partidos (actualizado_en);
 create table perfiles (
   user_id  uuid primary key references auth.users on delete cascade,
   nombre   text,
@@ -194,12 +196,31 @@ begin
   end loop;
   return n;
 end $$;
+create or replace function reiniciar_torneo() returns int
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if not es_superadmin() then raise exception 'No autorizado'; end if;
+  perform set_config('sj.interno', '1', true);
+  update partidos set goles_local = 0, goles_visitante = 0, penaltis_local = null, penaltis_visitante = null,
+    estado = 'programado', incomparecencia = null, retraso_min = 0, iniciado_en = null, finalizado_en = null,
+    local_id = case when fase = 'Grupos' then local_id end,
+    visitante_id = case when fase = 'Grupos' then visitante_id end;
+  get diagnostics n = row_count;
+  perform set_config('sj.interno', '', true);
+  update equipos set desempate = null, posicion_manual = null;
+  update avisos set activo = false;
+  delete from auditoria;
+  return n;
+end $$;
+revoke execute on function reiniciar_torneo() from anon;
+grant execute on function reiniciar_torneo() to authenticated;
 grant usage on schema public to anon, authenticated;
 grant select on all tables in schema public to anon, authenticated;
 grant insert, update, delete on all tables in schema public to authenticated;
 grant usage on all sequences in schema public to authenticated;
 grant execute on all functions in schema public to anon, authenticated;
-alter publication supabase_realtime add table partidos, avisos;
+alter publication supabase_realtime add table partidos, avisos, equipos;
 insert into categorias (id,nombre,orden,plazas)
 select x->>0,x->>1,(x->>2)::int,(x->>3)::int from jsonb_array_elements('[["A14","Alevín 2014",1,1],["A15","Alevín 2015",2,1],["B16","Benjamín 2016",3,1],["B17","Benjamín 2017",4,1],["AF14","Alevín Femenino 2014",5,2]]') x;
 insert into campos (id,nombre) select i,'Campo '||i from generate_series(1,8) i;

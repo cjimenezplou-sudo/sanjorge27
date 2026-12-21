@@ -32,6 +32,8 @@ export interface Equipo {
   escudo_url: string | null
   vestuario: number | null
   desempate: number | null
+  /** Posición fijada a mano por la organización (1 = primero). */
+  posicion_manual?: number | null
 }
 
 export interface Partido {

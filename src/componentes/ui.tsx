@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTorneo } from '../lib/datos'
 import type { Conexion } from '../lib/datos'
 import { clasificar, estadoEquipos, ganador, horaPrevista } from '../lib/clasificacion'
@@ -156,4 +157,29 @@ export function Selector<T extends string>({ valor, opciones, onCambio, etiqueta
 
 export function Cargando() {
   return <p className="cargando">Cargando el torneo…</p>
+}
+
+/** Ventana sobre la página (se cierra con Cerrar, tocando fuera o con Escape). */
+export function Ventana({ titulo, cerrar, children, ancha }: { titulo: string; cerrar: () => void; children: ReactNode; ancha?: boolean }) {
+  const boton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    boton.current?.focus()
+    const tecla = (e: KeyboardEvent) => { if (e.key === 'Escape') cerrar() }
+    window.addEventListener('keydown', tecla)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', tecla); document.body.style.overflow = prev }
+  }, [cerrar])
+  return createPortal(
+    <div className="modal" role="dialog" aria-modal="true" aria-label={titulo} onMouseDown={(e) => { if (e.target === e.currentTarget) cerrar() }}>
+      <div className={`tarjeta ventana${ancha ? ' ancha' : ''}`}>
+        <header className="tarjeta-cab">
+          <h2>{titulo}</h2>
+          <button ref={boton} type="button" className="boton secundario mini" onClick={cerrar}>Cerrar</button>
+        </header>
+        {children}
+      </div>
+    </div>,
+    document.body,
+  )
 }

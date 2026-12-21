@@ -140,3 +140,17 @@ describe('eliminatorias y horarios', () => {
     expect(horaPrevista(pa('A', 'B', null, null, { hora: '09:50:00', retraso_min: 15 }))).toBe('10:05')
   })
 })
+
+
+describe('orden manual', () => {
+  it('la organización puede fijar el orden del grupo a mano', () => {
+    const eqs = ['X1', 'X2', 'X3'].map((id, i) => ({ id, categoria_id: 'X', grupo: 'X', nombre: id, escudo_url: null, vestuario: null, desempate: null, posicion_manual: [2, 3, 1][i] }))
+    const filas = clasificar(eqs, [])
+    expect(filas.map((f) => f.equipo.id)).toEqual(['X3', 'X1', 'X2'])
+    expect(filas.every((f) => f.manual && !f.sinResolver)).toBe(true)
+  })
+  it('si falta la posición de algún equipo, se usa el orden normal', () => {
+    const eqs = ['X1', 'X2'].map((id, i) => ({ id, categoria_id: 'X', grupo: 'X', nombre: id, escudo_url: null, vestuario: null, desempate: null, posicion_manual: [2, null][i] }))
+    expect(clasificar(eqs, []).every((f) => !f.manual)).toBe(true)
+  })
+})
